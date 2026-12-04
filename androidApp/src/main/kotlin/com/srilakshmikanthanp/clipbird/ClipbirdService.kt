@@ -10,6 +10,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.srilakshmikanthanp.clipbird.handlers.SendHandler
 import com.srilakshmikanthanp.clipbird.notification.TransferNotificationManager
+import com.srilakshmikanthanp.clipbird.notification.UpdateNotificationManager
 import com.srilakshmikanthanp.clipbird.pairing.PairingNotificationManager
 import org.koin.android.ext.android.inject
 import org.koin.core.component.KoinComponent
@@ -18,6 +19,7 @@ class ClipbirdService : Service(), KoinComponent {
   private val pairingNotificationManager by lazy { PairingNotificationManager(this) }
   private val appRuntime by inject<AppRuntime>()
   private val transferNotificationManager by inject<TransferNotificationManager>()
+  private val updateNotificationManager by inject<UpdateNotificationManager>()
 
   private fun startForeground() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -45,6 +47,7 @@ class ClipbirdService : Service(), KoinComponent {
     startForeground()
     pairingNotificationManager.start()
     transferNotificationManager.start()
+    updateNotificationManager.start()
     appRuntime.start()
     return START_STICKY
   }
@@ -53,6 +56,7 @@ class ClipbirdService : Service(), KoinComponent {
     appRuntime.stop()
     pairingNotificationManager.stop()
     transferNotificationManager.stop()
+    updateNotificationManager.stop()
     super.onDestroy()
   }
 

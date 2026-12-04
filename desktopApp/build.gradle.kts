@@ -32,6 +32,7 @@ dependencies {
   implementation(libs.composenativetray)
   implementation(libs.composenativetray.app)
   implementation(libs.nucleus.darkmode.detector)
+  implementation(libs.nucleus.notification)
   implementation(libs.nucleus.application)
   implementation(libs.nucleus.decorated.window.tao)
   implementation(libs.autolaunch)

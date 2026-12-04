@@ -6,6 +6,7 @@ import com.srilakshmikanthanp.clipbird.pairing.bluetooth.BluetoothPairingChannel
 import com.srilakshmikanthanp.clipbird.peer.BluetoothPeerHub
 import com.srilakshmikanthanp.clipbird.peer.client.bluetooth.BluetoothClipbirdProtocolClient
 import com.srilakshmikanthanp.clipbird.peer.server.bluetooth.BluetoothClipbirdProtocolServer
+import com.srilakshmikanthanp.clipbird.update.UpdateCheckJob
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -15,6 +16,7 @@ class AppRuntime : KoinComponent {
   private val clipbirdProtocolClient: BluetoothClipbirdProtocolClient by inject()
   private val channelHub: BluetoothPeerHub by inject()
   private val clipboardSyncer: BluetoothClipboardReplicator by inject()
+  private val updateCheckJob: UpdateCheckJob by inject()
 
   @Synchronized
   fun start() {
@@ -24,6 +26,7 @@ class AppRuntime : KoinComponent {
     pairingChannelCollector.start()
     clipboardSyncer.start()
     channelHub.start()
+    updateCheckJob.start()
     Logger.i { "AppRuntime started." }
   }
 
@@ -35,6 +38,7 @@ class AppRuntime : KoinComponent {
     pairingChannelCollector.stop()
     clipboardSyncer.stop()
     channelHub.stop()
+    updateCheckJob.stop()
     Logger.i { "AppRuntime stopped." }
   }
 }

@@ -54,6 +54,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import clipbird.shared.generated.resources.Res
 import clipbird.shared.generated.resources.logo
 import com.srilakshmikanthanp.clipbird.AppConstants
+import com.srilakshmikanthanp.clipbird.ui.about.update.UpdateBanner
+import com.srilakshmikanthanp.clipbird.ui.about.update.UpdateCheckButton
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -191,7 +193,7 @@ fun AboutScreen(
             text = "Version ${AppConstants.APP_VERSION}",
             style = MaterialTheme.typography.bodyMedium,
           )
-          Spacer(modifier = Modifier.height(8.dp))
+          UpdateCheckButton()
           Text(
             text = AppConstants.APP_DESCRIPTION,
             style = MaterialTheme.typography.bodyMedium,
@@ -200,6 +202,12 @@ fun AboutScreen(
           )
         }
       }
+
+      UpdateBanner(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 16.dp, vertical = 4.dp),
+      )
 
       FlowRow(
         maxItemsInEachRow = 3,

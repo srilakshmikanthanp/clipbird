@@ -8,6 +8,7 @@ object AppConstants {
   val APP_VERSION: String get() = BuildKonfig.APP_VERSION
   val APP_HOMEPAGE: String get() = BuildKonfig.APP_HOMEPAGE
   val APP_SOURCE_PAGE: String get() = BuildKonfig.APP_SOURCE_PAGE
+  val APP_LATEST_RELEASE_API: String get() = BuildKonfig.APP_LATEST_RELEASE_API
   val APP_ISSUES_PAGE: String get() = BuildKonfig.APP_ISSUES_PAGE
   val APP_DONATE_PAGE: String get() = BuildKonfig.APP_DONATE_PAGE
   val APP_COMMIT_ID: String get() = BuildKonfig.APP_COMMIT_ID

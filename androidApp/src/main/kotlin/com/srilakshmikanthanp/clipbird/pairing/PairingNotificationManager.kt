@@ -61,9 +61,10 @@ class PairingNotificationManager(private val context: Context) : KoinComponent {
   }
 
   fun start() {
-    if (VERSION.SDK_INT < VERSION_CODES.O) return
-    val channel = NotificationChannel(NOTIFICATION_CHANNEL_ID, "Pairing Requests", NotificationManager.IMPORTANCE_HIGH).apply { description = "Pairing verification requests from other devices" }
-    notificationManager.createNotificationChannel(channel)
+    if (VERSION.SDK_INT >= VERSION_CODES.O) {
+      val channel = NotificationChannel(NOTIFICATION_CHANNEL_ID, "Pairing Requests", NotificationManager.IMPORTANCE_HIGH).apply { description = "Pairing verification requests from other devices" }
+      notificationManager.createNotificationChannel(channel)
+    }
     scope.launch { process() }
   }
 

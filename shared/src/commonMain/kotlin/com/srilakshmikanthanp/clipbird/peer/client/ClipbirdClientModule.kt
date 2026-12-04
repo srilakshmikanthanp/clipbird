@@ -1,7 +1,7 @@
 package com.srilakshmikanthanp.clipbird.peer.client
 
 import com.srilakshmikanthanp.clipbird.common.HostDeviceProvider
-import com.srilakshmikanthanp.clipbird.hub.bluetooth.BluetoothConstants
+import com.srilakshmikanthanp.clipbird.common.BluetoothConstants
 import com.srilakshmikanthanp.clipbird.io.bluetooth.BluetoothManager
 import com.srilakshmikanthanp.clipbird.pairing.RetryingActivePairedDeviceProvider
 import com.srilakshmikanthanp.clipbird.pairing.bluetooth.ble.BleActivePairedDeviceProvider

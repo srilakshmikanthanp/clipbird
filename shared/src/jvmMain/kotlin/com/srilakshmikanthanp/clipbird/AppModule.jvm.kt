@@ -9,7 +9,8 @@ import com.srilakshmikanthanp.clipbird.clipboard.ClipboardPlatformModule
 import com.srilakshmikanthanp.clipbird.ffi.bindings.Clipbird
 import com.srilakshmikanthanp.clipbird.ffi.loader.NativeClipbirdLoader
 import com.srilakshmikanthanp.clipbird.ffi.log.LogHandle
-import com.srilakshmikanthanp.clipbird.hub.HubModule
+import com.srilakshmikanthanp.clipbird.advertiser.AdvertiserModule
+import com.srilakshmikanthanp.clipbird.discoverer.DiscovererModule
 import com.srilakshmikanthanp.clipbird.io.bluetooth.BluetoothPlatformModule
 import com.srilakshmikanthanp.clipbird.pairing.PairingModule
 import com.srilakshmikanthanp.clipbird.peer.PeerModule
@@ -54,7 +55,8 @@ fun initKoin() {
       ClipboardModule().module,
       ClipboardPlatformModule().module,
       BluetoothPlatformModule().module,
-      HubModule().module,
+      AdvertiserModule().module,
+      DiscovererModule().module,
       ClipbirdServerModule().module,
       ClipbirdClientModule().module,
       PeerModule().module,

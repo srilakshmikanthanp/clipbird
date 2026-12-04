@@ -2,7 +2,7 @@ package com.srilakshmikanthanp.clipbird.peer.server
 
 import co.touchlab.kermit.Logger
 import com.srilakshmikanthanp.clipbird.common.closeQuietly
-import com.srilakshmikanthanp.clipbird.hub.Advertiser
+import com.srilakshmikanthanp.clipbird.advertiser.Advertiser
 import com.srilakshmikanthanp.clipbird.io.Channel
 import com.srilakshmikanthanp.clipbird.pairing.PairedDevice
 import com.srilakshmikanthanp.clipbird.peer.PeerConnection

@@ -44,11 +44,11 @@ open class DeviceViewModel<PC : PairingCandidate, D : PairedDevice, C: Channel>(
     coordinator.devices,
     coordinator.pairing,
     peerHub.devices,
-    peerHub.deviceTransfers,
+    peerHub.transfers,
   ) { paired, devices, pairing, connected, transfers ->
     val connectedIds = connected.asSequence().map { it.id }.toHashSet()
     val discovered = devices.map { DiscoveredDevice(it, isPairing = it in pairing) }
-    val devices = paired.map { Device(pairedDevice = it, connected = it.id in connectedIds, transfer = transfers[it.id]?.state) }
+    val devices = paired.map { Device(pairedDevice = it, connected = it.id in connectedIds, transfer = transfers[it]) }
     DeviceState(discovered = discovered, devices = devices)
   }.stateIn(
     viewModelScope,

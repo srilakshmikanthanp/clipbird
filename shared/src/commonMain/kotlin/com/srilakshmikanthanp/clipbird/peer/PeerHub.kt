@@ -1,6 +1,5 @@
 package com.srilakshmikanthanp.clipbird.peer
 
-import co.touchlab.kermit.Logger
 import com.srilakshmikanthanp.clipbird.clipboard.ClipboardContent
 import com.srilakshmikanthanp.clipbird.io.Channel
 import com.srilakshmikanthanp.clipbird.packet.*
@@ -21,7 +20,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.coroutines.cancellation.CancellationException
 
 open class PeerHub<P: PairedDevice>(
   private val pairedDeviceService: PairedDeviceService<P>,
@@ -29,6 +27,8 @@ open class PeerHub<P: PairedDevice>(
 ) {
   private val packetInterceptor = PacketInterceptors(PacketExpiry(), PacketDeduplicator(), PacketReRouter(::channels))
   private val connectionManager = ConnectionManager(packetInterceptor, ::onPacket)
+  private val transferTracker = TransferTracker(scope)
+  private val packetBroadcaster = PacketBroadcaster(connectionManager, transferTracker)
   private var hubScope: CoroutineScope? = null
   private var hubJob: Job? = null
   private val sendMutex = Mutex()
@@ -37,16 +37,8 @@ open class PeerHub<P: PairedDevice>(
     .map { connections -> connections.values.map { it.device } }
     .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-  private val _deviceTransfers = MutableStateFlow<Map<ULong, DeviceTransfer>>(emptyMap())
-  val deviceTransfers: StateFlow<Map<ULong, DeviceTransfer>> = _deviceTransfers.asStateFlow()
-
-  val isSending: StateFlow<Boolean> = _deviceTransfers.map { transfers ->
-    transfers.values.any { it.state is TransferState.Progress }
-  }.stateIn(
-    scope,
-    SharingStarted.Eagerly,
-    false
-  )
+  val transfers = transferTracker.deviceTransfers
+  val isSending = transferTracker.isActive
 
   private val _clipboard = MutableSharedFlow<ClipboardContent>()
   val clipboard: Flow<ClipboardContent> = _clipboard.asSharedFlow()
@@ -74,44 +66,9 @@ open class PeerHub<P: PairedDevice>(
     return connectionManager.connections.value.values.map { it.channel }
   }
 
-  private suspend fun sendTo(connection: PeerConnection, packet: Packet) {
-    val setDeviceTransfer = { device: PairedDevice, state: TransferState ->
-      _deviceTransfers.update { it + (device.id to DeviceTransfer(device, state)) }
-    }
-    try {
-      connection.channel.sendPacket(packet) { p, t -> setDeviceTransfer(connection.device, TransferState.Progress(p, t)) }
-      setDeviceTransfer(connection.device, TransferState.Success)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Logger.w("Failed to send clipboard to ${connection.device.name}: ${e.message}", e, TAG)
-      setDeviceTransfer(connection.device, TransferState.Failure(e))
-    }
-  }
-
   suspend fun sendClipboard(clipboardContent: ClipboardContent): Unit = sendMutex.withLock {
     if (clipboardContent == ClipboardContent.Empty) return
-
-    val connections = connectionManager.connections.value.values
-
-    _deviceTransfers.value = connections.associate {
-      it.device.id to DeviceTransfer(it.device, TransferState.Progress(0, 0))
-    }
-
-    try {
-      val packet = ClipboardSyncingPacket.create(clipboardContent)
-      connections.forEach { sendTo(it, packet) }
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      Logger.e("Failed to send clipboard: ${e.message}", e, TAG)
-    } finally {
-      _deviceTransfers.update { transfers ->
-        transfers.mapValues { (_, transfer) ->
-          if (transfer.state is TransferState.Progress) transfer.copy(state = TransferState.Failure()) else transfer
-        }
-      }
-    }
+    packetBroadcaster.broadcast(ClipboardSyncingPacket.create(clipboardContent))
   }
 
   fun consume(connection: PeerConnection) {
@@ -136,9 +93,5 @@ open class PeerHub<P: PairedDevice>(
     hubJob = null
     connectionManager.removeAll()
     runBlocking { job?.cancelAndJoin() }
-  }
-
-  companion object {
-    const val TAG = "PeerHub"
   }
 }

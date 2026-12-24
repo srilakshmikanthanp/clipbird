@@ -21,11 +21,11 @@ class AppRuntime : KoinComponent {
   @Synchronized
   fun start() {
     Logger.i { "Starting AppRuntime..." }
+    clipboardSyncer.start()
+    channelHub.start()
     clipbirdProtocolServer.start()
     clipbirdProtocolClient.start()
     pairingChannelCollector.start()
-    clipboardSyncer.start()
-    channelHub.start()
     updateCheckJob.start()
     Logger.i { "AppRuntime started." }
   }

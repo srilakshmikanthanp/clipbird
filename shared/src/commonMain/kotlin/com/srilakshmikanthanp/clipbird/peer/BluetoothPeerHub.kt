@@ -6,10 +6,8 @@ import kotlinx.coroutines.CoroutineScope
 
 class BluetoothPeerHub(
   pairedDeviceService: PairedDeviceService<BluetoothPairedDevice>,
-  arbiter: ConnectionArbiter,
   scope: CoroutineScope
 ) : PeerHub<BluetoothPairedDevice>(
   pairedDeviceService,
-  arbiter,
   scope
 )

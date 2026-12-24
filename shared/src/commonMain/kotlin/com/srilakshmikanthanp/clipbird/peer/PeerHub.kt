@@ -2,17 +2,17 @@ package com.srilakshmikanthanp.clipbird.peer
 
 import co.touchlab.kermit.Logger
 import com.srilakshmikanthanp.clipbird.clipboard.ClipboardContent
-import com.srilakshmikanthanp.clipbird.common.closeQuietly
+import com.srilakshmikanthanp.clipbird.io.Channel
 import com.srilakshmikanthanp.clipbird.packet.*
 import com.srilakshmikanthanp.clipbird.packet.ErrorPacket.ErrorCode
 import com.srilakshmikanthanp.clipbird.packet.interceptor.PacketDeduplicator
 import com.srilakshmikanthanp.clipbird.packet.interceptor.PacketExpiry
-import com.srilakshmikanthanp.clipbird.packet.interceptor.PacketInterceptor
 import com.srilakshmikanthanp.clipbird.packet.interceptor.PacketInterceptors
 import com.srilakshmikanthanp.clipbird.packet.interceptor.PacketReRouter
 import com.srilakshmikanthanp.clipbird.pairing.PairedDevice
 import com.srilakshmikanthanp.clipbird.pairing.PairedDeviceService
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
@@ -21,26 +21,21 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.io.IOException
-import kotlin.collections.any
 import kotlin.coroutines.cancellation.CancellationException
 
 open class PeerHub<P: PairedDevice>(
   private val pairedDeviceService: PairedDeviceService<P>,
-  private val arbiter: ConnectionArbiter,
   private val scope: CoroutineScope
 ) {
-  private val _devices = MutableStateFlow<Map<ULong, PeerConnection>>(emptyMap())
-  val devices: StateFlow<List<PairedDevice>> = _devices.map {
-    devices -> devices.values.map { it.device }
-  }.stateIn(
-    scope,
-    SharingStarted.Eagerly,
-    emptyList()
-  )
-
-  private val devicesMutex = Mutex()
+  private val packetInterceptor = PacketInterceptors(PacketExpiry(), PacketDeduplicator(), PacketReRouter(::channels))
+  private val connectionManager = ConnectionManager(packetInterceptor, ::onPacket)
+  private var hubScope: CoroutineScope? = null
+  private var hubJob: Job? = null
   private val sendMutex = Mutex()
+
+  val devices: StateFlow<List<PairedDevice>> = connectionManager.connections
+    .map { connections -> connections.values.map { it.device } }
+    .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
   private val _deviceTransfers = MutableStateFlow<Map<ULong, DeviceTransfer>>(emptyMap())
   val deviceTransfers: StateFlow<Map<ULong, DeviceTransfer>> = _deviceTransfers.asStateFlow()
@@ -53,33 +48,8 @@ open class PeerHub<P: PairedDevice>(
     false
   )
 
-  private val packetInterceptor: PacketInterceptor = PacketInterceptors(
-    PacketExpiry(),
-    PacketDeduplicator(),
-    PacketReRouter { _devices.value.values.map { it.channel } }
-  )
-
   private val _clipboard = MutableSharedFlow<ClipboardContent>()
   val clipboard: Flow<ClipboardContent> = _clipboard.asSharedFlow()
-
-  private var hubScope: CoroutineScope? = null
-  private var hubJob: Job? = null
-
-  private suspend fun observeChannelPackets(peerConnection: PeerConnection) {
-    try {
-      peerConnection.channel.readPackets(packetInterceptor).collect(::onPacket)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: PeerException) {
-      peerConnection.channel.trySendPacket(e.toErrorPacket())
-    } catch (e: IOException) {
-      Logger.i("Connection to ${peerConnection.device.name} closed: ${e.message}", null, TAG)
-    } catch (e: Exception) {
-      Logger.e("Error while reading packets from ${peerConnection.device.name}: ${e.message}", e, TAG)
-    } finally {
-      remove(peerConnection)
-    }
-  }
 
   private suspend fun onClipboardPacket(packet: ClipboardSyncingPacket) {
     if (packet.content.items.isNotEmpty()) {
@@ -95,25 +65,13 @@ open class PeerHub<P: PairedDevice>(
   }
 
   private suspend fun observePaired() {
-    pairedDeviceService.getAll().map {
-      paired -> paired.map { it.id }.toSet()
-    }.collect { pairedDeviceIds ->
-      devicesMutex.withLock {
-        _devices.value.filterKeys { it !in pairedDeviceIds }.values.toList()
-      }.forEach {
-        remove(it)
-      }
+    pairedDeviceService.getAll().map { it.toSet() }.collect { paired ->
+      connectionManager.connections.value.keys.filter { it !in paired }.forEach(connectionManager::remove)
     }
   }
 
-  private suspend fun remove(connection: PeerConnection) {
-    devicesMutex.withLock {
-      if (_devices.value[connection.device.id] === connection) {
-        _devices.value -= connection.device.id
-      }
-    }.also {
-      connection.closeQuietly()
-    }
+  private fun channels(): List<Channel> {
+    return connectionManager.connections.value.values.map { it.channel }
   }
 
   private suspend fun sendTo(connection: PeerConnection, packet: Packet) {
@@ -134,7 +92,7 @@ open class PeerHub<P: PairedDevice>(
   suspend fun sendClipboard(clipboardContent: ClipboardContent): Unit = sendMutex.withLock {
     if (clipboardContent == ClipboardContent.Empty) return
 
-    val connections = devicesMutex.withLock { _devices.value.values.toList() }
+    val connections = connectionManager.connections.value.values
 
     _deviceTransfers.value = connections.associate {
       it.device.id to DeviceTransfer(it.device, TransferState.Progress(0, 0))
@@ -156,47 +114,28 @@ open class PeerHub<P: PairedDevice>(
     }
   }
 
-  suspend fun consume(connection: PeerConnection) {
-    val present = devicesMutex.withLock {
-      val present = _devices.value[connection.device.id]
-      if (present != null && !arbiter.shouldReplace(present, connection)) {
-        Logger.i("Dropping duplicate connection for ${connection.device.name}", null, TAG)
-        connection.closeQuietly()
-        return
-      }
-      _devices.value += connection.device.id to connection
-      present
-    }
-
-    if (present != null) {
-      Logger.i("Replacing connection for ${connection.device.name}", null, TAG)
-      present.closeQuietly()
-    }
-
-    hubScope?.launch {
-      observeChannelPackets(connection)
-    }
+  fun consume(connection: PeerConnection) {
+    val scope = checkNotNull(hubScope) { "PeerHub is not running" }
+    scope.launch(start = CoroutineStart.UNDISPATCHED) { connectionManager.handle(connection) }
   }
 
   fun isConnected(device: PairedDevice): Boolean {
-    return _devices.value.any { it.key == device.id }
+    return device in connectionManager
   }
 
   fun start() {
     if (hubJob?.isActive == true) return
     val supervisorJob = SupervisorJob(scope.coroutineContext[Job])
-    hubScope = CoroutineScope(scope.coroutineContext + supervisorJob)
     hubJob = supervisorJob
-    hubScope!!.launch { observePaired() }
+    hubScope = CoroutineScope(scope.coroutineContext + supervisorJob).also { it.launch { observePaired() } }
   }
 
   fun stop() {
-    _devices.value.values.forEach(PeerConnection::closeQuietly)
-    _devices.value = emptyMap()
-    val j = hubJob
+    val job = hubJob
     hubScope = null
     hubJob = null
-    runBlocking { j?.cancelAndJoin() }
+    connectionManager.removeAll()
+    runBlocking { job?.cancelAndJoin() }
   }
 
   companion object {

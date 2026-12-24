@@ -8,6 +8,10 @@ open class PeerConnection(
   val channel: Channel,
   val initiatorId: ULong,
 ) : AutoCloseable {
+  fun replaces(present: PeerConnection?): Boolean {
+    return present == null || initiatorId >= present.initiatorId
+  }
+
   override fun close() {
     channel.close()
   }

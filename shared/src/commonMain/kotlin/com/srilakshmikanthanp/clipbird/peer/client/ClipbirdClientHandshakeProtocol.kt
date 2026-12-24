@@ -10,7 +10,8 @@ class ClipbirdClientHandshakeProtocol(
   private val hostDeviceProvider: HostDeviceProvider,
 ) {
   suspend fun handshake(channel: Channel, remoteDevice: PairedDevice): PeerConnection {
-    val secured = TlsChannel.client(channel, hostDeviceProvider.get(), listOf(remoteDevice.certificate))
-    return PeerConnection(remoteDevice, secured)
+    val host = hostDeviceProvider.get()
+    val secured = TlsChannel.client(channel, host, listOf(remoteDevice.certificate))
+    return PeerConnection(remoteDevice, secured, initiatorId = host.id)
   }
 }

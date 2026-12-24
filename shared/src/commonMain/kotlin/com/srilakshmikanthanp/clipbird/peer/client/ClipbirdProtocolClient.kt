@@ -20,7 +20,6 @@ import kotlin.time.Duration.Companion.seconds
 open class ClipbirdProtocolClient<P : PairedDevice>(
   private val activeDeviceProvider: ActivePairedDeviceProvider<P>,
   private val connector: ClipbirdClientConnector<P>,
-  private val decider: ConnectionInitiationDecider,
   private val handshakeProtocol: ClipbirdClientHandshakeProtocol,
   private val peerHub: PeerHub<P>,
   private val scope: CoroutineScope,
@@ -37,7 +36,6 @@ open class ClipbirdProtocolClient<P : PairedDevice>(
   private suspend fun connect(device: P) {
     var channel: Channel? = null
     try {
-      if (!decider.shouldInitiateConnection(device)) return
       if (peerHub.isConnected(device)) return
       channel = connector.connect(device)
       val peerConnection = handshakeProtocol.handshake(channel, device)

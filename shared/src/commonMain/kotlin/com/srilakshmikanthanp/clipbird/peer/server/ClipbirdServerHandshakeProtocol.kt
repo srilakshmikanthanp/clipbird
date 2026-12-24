@@ -23,6 +23,6 @@ class ClipbirdServerHandshakeProtocol<T : PairedDevice>(
 
     val secured = TlsChannel.server(channel, host, paired.map { it.certificate })
     val device = paired.first { it.certificate.encoded.contentEquals(secured.peerCertificate.encoded) }
-    return PeerConnection(device, secured)
+    return PeerConnection(device, secured, initiatorId = device.id)
   }
 }

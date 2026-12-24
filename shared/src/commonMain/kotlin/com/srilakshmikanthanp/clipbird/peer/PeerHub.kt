@@ -27,6 +27,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 open class PeerHub<P: PairedDevice>(
   private val pairedDeviceService: PairedDeviceService<P>,
+  private val arbiter: ConnectionArbiter,
   private val scope: CoroutineScope
 ) {
   private val _devices = MutableStateFlow<Map<ULong, PeerConnection>>(emptyMap())
@@ -156,15 +157,20 @@ open class PeerHub<P: PairedDevice>(
   }
 
   suspend fun consume(connection: PeerConnection) {
-    val stale = devicesMutex.withLock {
+    val present = devicesMutex.withLock {
       val present = _devices.value[connection.device.id]
+      if (present != null && !arbiter.shouldReplace(present, connection)) {
+        Logger.i("Dropping duplicate connection for ${connection.device.name}", null, TAG)
+        connection.closeQuietly()
+        return
+      }
       _devices.value += connection.device.id to connection
       present
     }
 
-    if (stale != null) {
-      Logger.w("Replacing stale connection for ${connection.device.name}", null, TAG)
-      stale.closeQuietly()
+    if (present != null) {
+      Logger.i("Replacing connection for ${connection.device.name}", null, TAG)
+      present.closeQuietly()
     }
 
     hubScope?.launch {

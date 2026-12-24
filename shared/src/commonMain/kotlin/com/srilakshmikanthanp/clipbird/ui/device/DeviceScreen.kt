@@ -31,7 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,8 +39,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.srilakshmikanthanp.clipbird.pairing.PairedDevice
 import com.srilakshmikanthanp.clipbird.pairing.PairingCandidate
 import com.srilakshmikanthanp.clipbird.peer.TransferState
-import com.srilakshmikanthanp.clipbird.peer.client.ConnectionInitiationDecider
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 private fun DeviceViewModel.PairingEvent.toMessage(): String = when (this) {
@@ -116,13 +113,6 @@ private fun <C: PairingCandidate> AvailableDevices(
 }
 
 @Composable
-private fun <Device: PairedDevice> activeColor(remoteDevice: Device): Color {
-  val decider = koinInject<ConnectionInitiationDecider>()
-  val isInitiatedByMe by produceState(initialValue = false, remoteDevice.id) { value = decider.shouldInitiateConnection(remoteDevice) }
-  return if (isInitiatedByMe) MaterialTheme.colorScheme.primary else Color(0xFF4CAF50)
-}
-
-@Composable
 private fun StatusLine(text: String, color: Color) {
   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
     Box(Modifier.size(8.dp).background(color, CircleShape))
@@ -131,11 +121,11 @@ private fun StatusLine(text: String, color: Color) {
 }
 
 @Composable
-private fun <D: PairedDevice> DeviceStatus(device: DeviceViewModel.Device<D>, color: Color) {
+private fun <D: PairedDevice> DeviceStatus(device: DeviceViewModel.Device<D>) {
   when {
-    device.transfer is TransferState.Progress -> StatusLine(text = "Sending clipboard…", color = color)
+    device.transfer is TransferState.Progress -> StatusLine("Sending clipboard…", MaterialTheme.colorScheme.primary)
     device.transfer is TransferState.Failure -> StatusLine("Failed to send clipboard", MaterialTheme.colorScheme.error)
-    device.connected -> StatusLine("Active", color)
+    device.connected -> StatusLine("Active", MaterialTheme.colorScheme.primary)
   }
 }
 
@@ -147,20 +137,20 @@ fun <Device: PairedDevice> RemoveDevice(device: Device, onRemove: (ULong) -> Uni
 }
 
 @Composable
-private fun TransferProgress(transfer: TransferState.Progress, color: Color, modifier: Modifier = Modifier) {
+private fun TransferProgress(transfer: TransferState.Progress, modifier: Modifier = Modifier) {
   if (transfer.total > 0) {
-    LinearProgressIndicator(progress = { transfer.current.toFloat() / transfer.total }, modifier = modifier, color = color)
+    LinearProgressIndicator(progress = { transfer.current.toFloat() / transfer.total }, modifier = modifier)
   } else {
-    LinearProgressIndicator(modifier = modifier, color = color)
+    LinearProgressIndicator(modifier = modifier)
   }
 }
 
 @Composable
-fun ProgressPercentage(transfer: TransferState.Progress, color: Color) {
+fun ProgressPercentage(transfer: TransferState.Progress) {
   Text(
     text = if (transfer.total > 0) "${transfer.current * 100L / transfer.total}%" else "",
     style = MaterialTheme.typography.labelLarge,
-    color = color,
+    color = MaterialTheme.colorScheme.primary,
   )
 }
 
@@ -171,17 +161,16 @@ private fun <D: PairedDevice> PairedDevices(
 ) {
   devices.forEachIndexed { index, device ->
     val progress = device.transfer as? TransferState.Progress
-    val color = activeColor(device.pairedDevice)
     if (index > 0) HorizontalDivider()
     Column {
       ListItem(
         headlineContent = { Text(device.pairedDevice.name) },
         leadingContent = { DeviceAvatar(device.pairedDevice.name) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        supportingContent = { DeviceStatus(device, color) },
+        supportingContent = { DeviceStatus(device) },
         trailingContent = {
           if (progress != null) {
-            ProgressPercentage(progress, color)
+            ProgressPercentage(progress)
           } else {
             RemoveDevice(device.pairedDevice, onRemove)
           }
@@ -190,7 +179,6 @@ private fun <D: PairedDevice> PairedDevices(
       if (progress != null) {
         TransferProgress(
           progress,
-          color,
           Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
         )
       }

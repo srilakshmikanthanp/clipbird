@@ -16,13 +16,6 @@ import kotlin.uuid.ExperimentalUuidApi
 @Module
 class ClipbirdClientModule {
   @Single
-  fun connectionInitiationDecider(
-    hostDeviceProvider: HostDeviceProvider,
-  ): ConnectionInitiationDecider = ConnectionInitiationDecider(
-    hostDeviceProvider
-  )
-
-  @Single
   fun clipbirdClientHandshakeProtocol(
     hostDeviceProvider: HostDeviceProvider,
   ): ClipbirdClientHandshakeProtocol = ClipbirdClientHandshakeProtocol(
@@ -42,14 +35,12 @@ class ClipbirdClientModule {
   fun clipbirdClientCoordinator(
     activeDeviceProvider: BleActivePairedDeviceProvider,
     connector: BluetoothClipbirdClientConnector,
-    decider: ConnectionInitiationDecider,
     handshakeProtocol: ClipbirdClientHandshakeProtocol,
     peerHub: BluetoothPeerHub,
     scope: CoroutineScope,
   ): BluetoothClipbirdProtocolClient = BluetoothClipbirdProtocolClient(
     RetryingActivePairedDeviceProvider(activeDeviceProvider),
     connector,
-    decider,
     handshakeProtocol,
     peerHub,
     scope,

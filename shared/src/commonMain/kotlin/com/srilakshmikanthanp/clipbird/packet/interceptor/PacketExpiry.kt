@@ -1,8 +1,8 @@
 package com.srilakshmikanthanp.clipbird.packet.interceptor
 
 import co.touchlab.kermit.Logger
-import com.srilakshmikanthanp.clipbird.io.Channel
 import com.srilakshmikanthanp.clipbird.packet.Packet
+import com.srilakshmikanthanp.clipbird.packet.PacketChannel
 import com.srilakshmikanthanp.clipbird.packet.RoutedPacket
 import kotlin.uuid.ExperimentalUuidApi
 
@@ -10,7 +10,7 @@ import kotlin.uuid.ExperimentalUuidApi
 class PacketExpiry(
   private val skewToleranceMillis: Long = 30_000L,
 ) : PacketInterceptor {
-  override suspend fun intercept(channel: Channel, packet: Packet): Packet? {
+  override suspend fun intercept(channel: PacketChannel, packet: Packet): Packet? {
     if (packet !is RoutedPacket) return packet
 
     val age = System.currentTimeMillis() - packet.createdAt

@@ -4,6 +4,7 @@ import com.srilakshmikanthanp.clipbird.common.HostDeviceProvider
 import com.srilakshmikanthanp.clipbird.io.Channel
 import com.srilakshmikanthanp.clipbird.io.TlsChannel
 import com.srilakshmikanthanp.clipbird.packet.ErrorPacket.ErrorCode
+import com.srilakshmikanthanp.clipbird.packet.SynchronizedPacketChannel
 import com.srilakshmikanthanp.clipbird.pairing.PairedDevice
 import com.srilakshmikanthanp.clipbird.pairing.PairedDeviceService
 import com.srilakshmikanthanp.clipbird.peer.PeerConnection
@@ -23,6 +24,6 @@ class ClipbirdServerHandshakeProtocol<T : PairedDevice>(
 
     val secured = TlsChannel.server(channel, host, paired.map { it.certificate })
     val device = paired.first { it.certificate.encoded.contentEquals(secured.peerCertificate.encoded) }
-    return PeerConnection(device, secured, initiatorId = device.id)
+    return PeerConnection(device, SynchronizedPacketChannel(secured), initiatorId = device.id)
   }
 }

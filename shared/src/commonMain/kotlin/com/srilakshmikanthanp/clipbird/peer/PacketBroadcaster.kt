@@ -2,7 +2,6 @@ package com.srilakshmikanthanp.clipbird.peer
 
 import co.touchlab.kermit.Logger
 import com.srilakshmikanthanp.clipbird.packet.Packet
-import com.srilakshmikanthanp.clipbird.packet.sendPacket
 import kotlin.coroutines.cancellation.CancellationException
 
 class PacketBroadcaster(

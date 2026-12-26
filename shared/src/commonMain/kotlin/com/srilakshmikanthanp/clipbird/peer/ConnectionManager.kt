@@ -6,7 +6,6 @@ import com.srilakshmikanthanp.clipbird.common.closeQuietly
 import com.srilakshmikanthanp.clipbird.packet.Packet
 import com.srilakshmikanthanp.clipbird.packet.interceptor.PacketInterceptor
 import com.srilakshmikanthanp.clipbird.packet.readPackets
-import com.srilakshmikanthanp.clipbird.packet.sendPacket
 import com.srilakshmikanthanp.clipbird.pairing.PairedDevice
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

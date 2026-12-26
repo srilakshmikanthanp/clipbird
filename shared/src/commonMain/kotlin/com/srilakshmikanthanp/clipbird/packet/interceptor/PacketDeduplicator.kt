@@ -1,7 +1,7 @@
 package com.srilakshmikanthanp.clipbird.packet.interceptor
 
-import com.srilakshmikanthanp.clipbird.io.Channel
 import com.srilakshmikanthanp.clipbird.packet.Packet
+import com.srilakshmikanthanp.clipbird.packet.PacketChannel
 import com.srilakshmikanthanp.clipbird.packet.RoutedPacket
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.uuid.ExperimentalUuidApi
@@ -11,7 +11,7 @@ import kotlin.uuid.Uuid
 class PacketDeduplicator : PacketInterceptor {
   private val seen = ConcurrentHashMap<Uuid, Long>()
 
-  override suspend fun intercept(channel: Channel, packet: Packet): Packet? {
+  override suspend fun intercept(channel: PacketChannel, packet: Packet): Packet? {
     if (packet !is RoutedPacket) return packet
     val now = System.currentTimeMillis()
     seen.entries.removeIf { it.value <= now }

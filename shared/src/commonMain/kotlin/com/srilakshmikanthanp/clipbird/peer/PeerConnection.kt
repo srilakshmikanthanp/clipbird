@@ -1,11 +1,11 @@
 package com.srilakshmikanthanp.clipbird.peer
 
-import com.srilakshmikanthanp.clipbird.io.Channel
+import com.srilakshmikanthanp.clipbird.packet.PacketChannel
 import com.srilakshmikanthanp.clipbird.pairing.PairedDevice
 
 open class PeerConnection(
   val device: PairedDevice,
-  val channel: Channel,
+  val channel: PacketChannel,
   val initiatorId: ULong,
 ) : AutoCloseable {
   fun replaces(present: PeerConnection?): Boolean {

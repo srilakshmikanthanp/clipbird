@@ -4,8 +4,7 @@ import com.srilakshmikanthanp.clipbird.common.HostDeviceProvider
 import com.srilakshmikanthanp.clipbird.common.toCertificate
 import com.srilakshmikanthanp.clipbird.io.bluetooth.BluetoothChannel
 import com.srilakshmikanthanp.clipbird.packet.PairingPacket
-import com.srilakshmikanthanp.clipbird.packet.nextPacket
-import com.srilakshmikanthanp.clipbird.packet.sendPacket
+import com.srilakshmikanthanp.clipbird.packet.SynchronizedPacketChannel
 import com.srilakshmikanthanp.clipbird.pairing.InvalidPairingPacketException
 import com.srilakshmikanthanp.clipbird.pairing.PairingFailedException
 import com.srilakshmikanthanp.clipbird.pairing.PairingResponder
@@ -18,7 +17,8 @@ class BluetoothPairingResponder(
 ) : PairingResponder<BluetoothChannel, BluetoothPairedDevice> {
   override suspend fun respond(channel: BluetoothChannel): BluetoothPairedDevice {
     val hostDevice = hostDeviceProvider.get()
-    val packet = channel.nextPacket()
+    val packetChannel = SynchronizedPacketChannel(channel)
+    val packet = packetChannel.nextPacket()
 
     if (packet !is PairingPacket) {
       throw InvalidPairingPacketException("Received invalid packet type: $packet")
@@ -30,7 +30,7 @@ class BluetoothPairingResponder(
       certificate = hostDevice.certificate.encoded
     )
 
-    channel.sendPacket(pairingPacket)
+    packetChannel.sendPacket(pairingPacket)
 
     val remote = BluetoothPairedDevice(
       id = packet.deviceId.toULong(),

@@ -1,7 +1,6 @@
 package com.srilakshmikanthanp.clipbird.peer
 
 import com.srilakshmikanthanp.clipbird.clipboard.ClipboardContent
-import com.srilakshmikanthanp.clipbird.io.Channel
 import com.srilakshmikanthanp.clipbird.packet.*
 import com.srilakshmikanthanp.clipbird.packet.ErrorPacket.ErrorCode
 import com.srilakshmikanthanp.clipbird.packet.interceptor.PacketDeduplicator
@@ -62,7 +61,7 @@ open class PeerHub<P: PairedDevice>(
     }
   }
 
-  private fun channels(): List<Channel> {
+  private fun channels(): List<PacketChannel> {
     return connectionManager.connections.value.values.map { it.channel }
   }
 

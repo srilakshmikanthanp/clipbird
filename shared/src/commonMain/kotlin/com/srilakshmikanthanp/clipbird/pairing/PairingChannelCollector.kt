@@ -1,6 +1,7 @@
 package com.srilakshmikanthanp.clipbird.pairing
 
 import co.touchlab.kermit.Logger
+import com.srilakshmikanthanp.clipbird.common.attempt
 import com.srilakshmikanthanp.clipbird.io.Channel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -17,11 +18,7 @@ open class PairingChannelCollector<PC: PairingCandidate, P: PairedDevice, C: Cha
 
   private suspend fun doCollect() {
     pairingServer.channels.collect { channel ->
-      try {
-        channel.use { service.pair(it) }
-      } catch (e: Exception) {
-        Logger.e("Failed to pair channel", e)
-      }
+      attempt(onError = { Logger.e("Failed to pair channel", it) }) { channel.use { service.pair(it) } }
     }
   }
 

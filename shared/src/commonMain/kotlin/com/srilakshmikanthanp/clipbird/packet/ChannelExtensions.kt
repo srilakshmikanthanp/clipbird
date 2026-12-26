@@ -1,6 +1,5 @@
 package com.srilakshmikanthanp.clipbird.packet
 
-import co.touchlab.kermit.Logger
 import com.srilakshmikanthanp.clipbird.io.write
 import com.srilakshmikanthanp.clipbird.io.Channel
 import com.srilakshmikanthanp.clipbird.io.ProgressListener
@@ -23,14 +22,6 @@ suspend fun Channel.sendPacket(packet: Packet, progressListener: ProgressListene
 
 suspend fun Channel.sendPacket(packet: Packet) {
   sendPacket(packet, ProgressListener.NO_OP)
-}
-
-suspend fun Channel.trySendPacket(packet: Packet) {
-  try {
-    sendPacket(packet)
-  } catch (e: Exception) {
-    Logger.e("Failed to send packet: ${e.message}", e)
-  }
 }
 
 suspend fun Channel.nextPacket(): Packet {

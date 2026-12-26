@@ -1,11 +1,12 @@
 package com.srilakshmikanthanp.clipbird.peer
 
 import co.touchlab.kermit.Logger
+import com.srilakshmikanthanp.clipbird.common.attempt
 import com.srilakshmikanthanp.clipbird.common.closeQuietly
 import com.srilakshmikanthanp.clipbird.packet.Packet
 import com.srilakshmikanthanp.clipbird.packet.interceptor.PacketInterceptor
 import com.srilakshmikanthanp.clipbird.packet.readPackets
-import com.srilakshmikanthanp.clipbird.packet.trySendPacket
+import com.srilakshmikanthanp.clipbird.packet.sendPacket
 import com.srilakshmikanthanp.clipbird.pairing.PairedDevice
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,7 +29,7 @@ class ConnectionManager(
     } catch (e: CancellationException) {
       throw e
     } catch (e: PeerException) {
-      connection.channel.trySendPacket(e.toErrorPacket())
+      attempt(onError = { Logger.w("Failed to send error to ${connection.device.name}: ${it.message}", it, TAG) }) { connection.channel.sendPacket(e.toErrorPacket()) }
     } catch (e: IOException) {
       Logger.i("Connection to ${connection.device.name} closed: ${e.message}", null, TAG)
     } catch (e: Exception) {

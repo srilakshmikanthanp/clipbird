@@ -24,8 +24,8 @@ open class PeerHub<P: PairedDevice>(
   private val pairedDeviceService: PairedDeviceService<P>,
   private val scope: CoroutineScope
 ) {
-  private val packetInterceptor = PacketInterceptors(PacketExpiry(), PacketDeduplicator(), PacketReRouter(::channels))
-  private val connectionManager = ConnectionManager(packetInterceptor, ::onPacket)
+  private val packetInterceptor: PacketInterceptors = PacketInterceptors(PacketExpiry(), PacketDeduplicator(), PacketReRouter{ connectionManager.connections.value.values.map { it.channel } } )
+  private val connectionManager: ConnectionManager = ConnectionManager(packetInterceptor, ::onPacket)
   private val transferTracker = TransferTracker(scope)
   private val packetBroadcaster = PacketBroadcaster(connectionManager, transferTracker)
   private var hubScope: CoroutineScope? = null
@@ -61,18 +61,16 @@ open class PeerHub<P: PairedDevice>(
     }
   }
 
-  private fun channels(): List<PacketChannel> {
-    return connectionManager.connections.value.values.map { it.channel }
-  }
-
   suspend fun sendClipboard(clipboardContent: ClipboardContent): Unit = sendMutex.withLock {
-    if (clipboardContent == ClipboardContent.Empty) return
-    packetBroadcaster.broadcast(ClipboardSyncingPacket.create(clipboardContent))
+    if (clipboardContent != ClipboardContent.Empty) {
+      packetBroadcaster.broadcast(ClipboardSyncingPacket.create(clipboardContent))
+    }
   }
 
   fun consume(connection: PeerConnection) {
-    val scope = checkNotNull(hubScope) { "PeerHub is not running" }
-    scope.launch(start = CoroutineStart.UNDISPATCHED) { connectionManager.handle(connection) }
+    checkNotNull(hubScope) { "PeerHub is not running" }.launch(start = CoroutineStart.UNDISPATCHED) {
+      connectionManager.handle(connection)
+    }
   }
 
   fun isConnected(device: PairedDevice): Boolean {

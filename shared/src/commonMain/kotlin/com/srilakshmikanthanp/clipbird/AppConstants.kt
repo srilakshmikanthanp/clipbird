@@ -1,5 +1,8 @@
 package com.srilakshmikanthanp.clipbird
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+
 object AppConstants {
   val CLIPBOARD_MAX_SIZE: Int get() = BuildKonfig.CLIPBOARD_MAX_SIZE
   val APP_NAME: String get() = BuildKonfig.APP_NAME
@@ -12,4 +15,5 @@ object AppConstants {
   val APP_ISSUES_PAGE: String get() = BuildKonfig.APP_ISSUES_PAGE
   val APP_DONATE_PAGE: String get() = BuildKonfig.APP_DONATE_PAGE
   val APP_COMMIT_ID: String get() = BuildKonfig.APP_COMMIT_ID
+  val UPDATE_CHECK_INTERVAL: Duration = 6.hours
 }

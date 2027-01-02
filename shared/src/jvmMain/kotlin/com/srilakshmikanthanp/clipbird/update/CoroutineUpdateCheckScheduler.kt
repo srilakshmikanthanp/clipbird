@@ -8,27 +8,30 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration
 
-class UpdateCheckJob(private val repository: UpdateRepository) {
+class CoroutineUpdateCheckScheduler(
+  private val repository: UpdateRepository,
+  private val interval: Duration,
+) : UpdateCheckScheduler {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private var job: Job? = null
 
   private suspend fun run() {
     while (currentCoroutineContext().isActive) {
       repository.check()
-      delay(24.hours)
+      delay(interval)
     }
   }
 
   @Synchronized
-  fun start() {
+  override fun start() {
     if (job?.isActive == true) return
     job = scope.launch { run() }
   }
 
   @Synchronized
-  fun stop() {
+  override fun stop() {
     job?.cancel()
     job = null
   }

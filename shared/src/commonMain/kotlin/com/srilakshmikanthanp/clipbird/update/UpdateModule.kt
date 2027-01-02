@@ -11,7 +11,4 @@ class UpdateModule {
 
   @Single
   fun updateRepository(client: ClipbirdReleaseClient): UpdateRepository = UpdateRepository(client)
-
-  @Single
-  fun updateCheckJob(repository: UpdateRepository): UpdateCheckJob = UpdateCheckJob(repository)
 }

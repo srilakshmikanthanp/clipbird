@@ -19,6 +19,7 @@ import com.srilakshmikanthanp.clipbird.ui.history.HistoryModule
 import com.srilakshmikanthanp.clipbird.ui.trust.TrustModule
 import com.srilakshmikanthanp.clipbird.ui.about.update.UpdateUiModule
 import com.srilakshmikanthanp.clipbird.update.UpdateModule
+import com.srilakshmikanthanp.clipbird.update.UpdatePlatformModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 import org.koin.ksp.generated.module
@@ -45,6 +46,7 @@ fun initKoin(context: Context) {
       ClipbirdClientModule().module,
       PeerModule().module,
       UpdateModule().module,
+      UpdatePlatformModule().module,
       AppModule().module
     )
   }

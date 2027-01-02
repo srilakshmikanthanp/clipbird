@@ -23,12 +23,12 @@ class UpdateRepository(private val client: ClipbirdReleaseClient) {
     .map { it.release }
     .distinctUntilChanged()
 
-  suspend fun check() {
+  suspend fun check(): UpdateState {
     if (_state.getAndUpdate { UpdateState.Checking } == UpdateState.Checking) {
-      return
+      return UpdateState.Checking
     }
 
-    _state.value = try {
+    val result = try {
       val latest = client.getLatest()
       if (latest.version > currentVersion) UpdateState.Available(latest) else UpdateState.UpToDate
     } catch (e: CancellationException) {
@@ -38,5 +38,8 @@ class UpdateRepository(private val client: ClipbirdReleaseClient) {
       logger.w(e) { "Update check failed" }
       UpdateState.Failed(e)
     }
+
+    _state.value = result
+    return result
   }
 }
